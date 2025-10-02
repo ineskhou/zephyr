@@ -1,0 +1,29 @@
+[m
+[1;32muart:~$ [m[8D[J[00:00:00.000,000] [0m<inf> camera_ext_clock: Camera external clock rate: (10000000) Hz[0m
+[1;32muart:~$ [m[8D[J*** Booting Zephyr OS build v4.2.0-1446-g3ae962fd364a ***
+[1;32muart:~$ [m[8D[J[00:00:00.512,000] [0m<inf> main: Video device: dcmi@48020000[0m
+[1;32muart:~$ [m[8D[J[00:00:00.512,000] [0m<inf> main: - Video format: RGBP 320x240[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: - Supported frame intervals for the default format:[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: - Supported controls:[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: Preparing to allocate the buffer[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: Calculated buffer size: 153600[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: Preparing max 2 buffers[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: Minimum buffers needed from capabilities: 0[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: Capture started[0m
+[1;32muart:~$ [m[8D[J[00:00:00.574,000] [0m<inf> main: LOOP IS GOING[0m
+[1;32muart:~$ [m[8D[J[00:00:01.071,000] [0m<inf> main: Buffer size: 153600[0m
+[1;32muart:~$ [m[8D[J[00:00:01.071,000] [0m<inf> main: bsize: 153600[0m
+[1;32muart:~$ [m[8D[JPRINTING BUFFER:
+[1;32muart:~$ [m[8D[JSLEEPING FOR 10 SECOND BEFORE PRINTING BUFFER
+[1;32muart:~$ [m[8D[J[1;32muart:~$ [m[8D[JSTARTING PRINTING BUFFER after da sleep
+[1;32muart:~$ [m[8D[JFINISHED PRINTING BUFFER[1;32muart:~$ [m[8D[J[1;32muart:~$ [m
+[1;32muart:~$ [m
+[1;32muart:~$ [m
+[1;32muart:~$ [mconst struc[m[1;32muart:~$ [mprintk("ua0:%p\n", art);
+[[1;33m<wrn> shell_uart: RX ring buffer full.[0m
+[1;32muart:~$ [m[8D[J[00:04:00.953,000] [1;33m<wrn> shell_uart: RX ring buffer full.[0m
+[1;32muart:~$ [m[8D[J[00:04:00.953,000] [1;33m<wrn> shell_uart: RX ring buffer full.[0m
+[1;32muart:~$ [m[8D[J[00:04:00.953,000] [1;33m<wrn> shell_uart: RX ring buffer full.[0m
+[1;32muart:~$ [m[8D[J[1;32muart:~$ [m
+[1;32muart:~$ [m
+[1;32muart:~$ [m[Jprintk("ua0:%p\n", art);const struct devic

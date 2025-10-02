@@ -13,6 +13,7 @@
 #include <zephyr/drivers/video-controls.h>
 
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/uart.h>
 
 #ifdef CONFIG_TEST
 #include "check_test_pattern.h"
@@ -25,6 +26,28 @@ LOG_MODULE_REGISTER(main, CONFIG_LOG_DEFAULT_LEVEL);
 #if !DT_HAS_CHOSEN(zephyr_camera)
 #error No camera chosen in devicetree. Missing "--shield" or "--snippet video-sw-generator" flag?
 #endif
+
+#include <zephyr/sys/base64.h>
+#include <zephyr/sys/util.h>
+
+// void send_frame_base64(const uint8_t *buffer, size_t len) {
+
+// 	char b64_out[BASE64_ENCODE_SIZE(len)];
+// 	size_t out_len;
+// 	int ret;
+// 	// destinaton, size of dest, actual out len, source, source len
+// 	ret = base64_encode((uint8_t *)b64_out, sizeof(b64_out), &out_len, buffer, len);
+// 	if (ret) {
+// 		printk("Base64 encode failed: %d\n", ret);
+// 		return;
+// 	}
+
+// 	b64_out[out_len] = '\0';  // Null-terminate for printk
+// 	printk("BEGIN_FRAME %u\n", (uint32_t)len);
+// 	printk("%s\n", b64_out);
+// 	printk("END_FRAME\n");
+// }
+
 
 #if DT_HAS_CHOSEN(zephyr_display)
 static inline int display_setup(const struct device *const display_dev, const uint32_t pixfmt)
@@ -42,6 +65,8 @@ static inline int display_setup(const struct device *const display_dev, const ui
 		capabilities.x_resolution, capabilities.y_resolution,
 		capabilities.supported_pixel_formats, capabilities.current_pixel_format,
 		capabilities.current_orientation);
+
+	LOG_INF("FINISHED logging display capabilities");
 
 	/* Set display pixel format to match the one in use by the camera */
 	switch (pixfmt) {
@@ -63,6 +88,9 @@ static inline int display_setup(const struct device *const display_dev, const ui
 		LOG_ERR("Unable to set display format");
 		return ret;
 	}
+
+	
+	// LOG_INF("Display pixel format set to %u", pixfmt);	
 
 	/* Turn off blanking if driver supports it */
 	ret = display_blanking_off(display_dev);
@@ -130,16 +158,18 @@ int main(void)
 		return 0;
 	}
 
-	LOG_INF("- Capabilities:");
-	while (caps.format_caps[i].pixelformat) {
-		const struct video_format_cap *fcap = &caps.format_caps[i];
-		/* fourcc to string */
-		LOG_INF("  %s width [%u; %u; %u] height [%u; %u; %u]",
-			VIDEO_FOURCC_TO_STR(fcap->pixelformat),
-			fcap->width_min, fcap->width_max, fcap->width_step,
-			fcap->height_min, fcap->height_max, fcap->height_step);
-		i++;
-	}
+	// LOG_INF("- Capabilities:");
+	// while (caps.format_caps[i].pixelformat) {
+	// 	const struct video_format_cap *fcap = &caps.format_caps[i];
+	// 	/* fourcc to string */
+	// 	LOG_INF("  %s width [%u; %u; %u] height [%u; %u; %u]",
+	// 		VIDEO_FOURCC_TO_STR(fcap->pixelformat),
+	// 		fcap->width_min, fcap->width_max, fcap->width_step,
+	// 		fcap->height_min, fcap->height_max, fcap->height_step);
+	// 	i++;
+	// }
+
+	// LOG_INF("FINIHSED LOGGING CAPABILITIES");
 
 	/* Get default/native format */
 	fmt.type = type;
@@ -147,6 +177,9 @@ int main(void)
 		LOG_ERR("Unable to retrieve video format");
 		return 0;
 	}
+
+	// LOG_INF("- Default format: %s %ux%u",
+	// 	VIDEO_FOURCC_TO_STR(fmt.pixelformat), fmt.width, fmt.height);
 
 	/* Set the crop setting if necessary */
 #if CONFIG_VIDEO_SOURCE_CROP_WIDTH && CONFIG_VIDEO_SOURCE_CROP_HEIGHT
@@ -162,6 +195,8 @@ int main(void)
 	LOG_INF("Selection crop set to (%u,%u)/%ux%u",
 		sel.rect.left, sel.rect.top, sel.rect.width, sel.rect.height);
 #endif
+
+		
 
 #if CONFIG_VIDEO_FRAME_HEIGHT || CONFIG_VIDEO_FRAME_WIDTH
 #if CONFIG_VIDEO_FRAME_HEIGHT
@@ -234,14 +269,14 @@ int main(void)
 	const struct device *last_dev = NULL;
 	struct video_ctrl_query cq = {.dev = video_dev, .id = VIDEO_CTRL_FLAG_NEXT_CTRL};
 
-	while (!video_query_ctrl(&cq)) {
-		if (cq.dev != last_dev) {
-			last_dev = cq.dev;
-			LOG_INF("\t\tdevice: %s", cq.dev->name);
-		}
-		video_print_ctrl(&cq);
-		cq.id |= VIDEO_CTRL_FLAG_NEXT_CTRL;
-	}
+	// while (!video_query_ctrl(&cq)) {
+	// 	if (cq.dev != last_dev) {
+	// 		last_dev = cq.dev;
+	// 		LOG_INF("\t\tdevice: %s", cq.dev->name);
+	// 	}
+	// 	video_print_ctrl(&cq);
+	// 	cq.id |= VIDEO_CTRL_FLAG_NEXT_CTRL;
+	// }
 
 	/* Set controls */
 	struct video_control ctrl = {.id = VIDEO_CID_HFLIP, .val = 1};
@@ -276,12 +311,20 @@ int main(void)
 	}
 #endif
 
+	LOG_INF("Preparing to allocate the buffer");
+
 	/* Size to allocate for each buffer */
 	if (caps.min_line_count == LINE_COUNT_HEIGHT) {
 		bsize = fmt.pitch * fmt.height;
 	} else {
 		bsize = fmt.pitch * caps.min_line_count;
 	}
+
+	
+	LOG_INF("Calculated buffer size: %zu", bsize);
+	LOG_INF("Preparing max %u buffers", CONFIG_VIDEO_BUFFER_POOL_NUM_MAX, bsize);
+	LOG_INF("Minimum buffers needed from capabilities: %u", caps.min_vbuf_count);
+
 
 	/* Alloc video buffers and enqueue for capture */
 	if (caps.min_vbuf_count > CONFIG_VIDEO_BUFFER_POOL_NUM_MAX ||
@@ -315,7 +358,9 @@ int main(void)
 
 	/* Grab video frames */
 	vbuf->type = type;
-	while (1) {
+	// while (1) {
+
+		LOG_INF("LOOP IS GOING");
 		err = video_dequeue(video_dev, &vbuf, K_FOREVER);
 		if (err) {
 			LOG_ERR("Unable to dequeue video buf");
@@ -324,6 +369,58 @@ int main(void)
 
 		LOG_DBG("Got frame %u! size: %u; timestamp %u ms",
 			frame++, vbuf->bytesused, vbuf->timestamp);
+
+		uint8_t *buf = vbuf->buffer;
+		uint16_t pixel;
+		uint8_t r, g, b;
+
+		LOG_INF("Buffer size: %u", vbuf->bytesused);
+		LOG_INF("bsize: %zu", bsize);
+		printk("PRINTING BUFFER:\n");
+
+		// //
+		// printk("\nFINISHED PRINTING BUFFER\n");
+
+		const struct device *uart_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
+
+		if (!device_is_ready(uart_dev)) {
+			LOG_ERR("UART device not ready");
+			return 0;
+		}
+
+		//uart_tx(uart_dev, buf, bsize, SYS_FOREVER_MS);
+
+		printk("SLEEPING FOR 10 SECOND BEFORE PRINTING BUFFER\n");
+		k_sleep(K_MSEC(1000));
+		//send_frame_base64(vbuf->buffer, vbuf->bytesused);
+		printk("STARTING PRINTING BUFFER after da sleep\n");
+		for (int i = 0; i < vbuf->bytesused; i++) {
+		//uart_poll_out(uart_dev, buf[i]);
+			// printk("\n i is %d out of %zu \n", i, bsize);
+			printk(">>>>>>>>");
+			printk("%02X", buf[i]);
+			printk("<<<<<<<<\n");
+			// printk("\n i is >>>", i, " <<<<\n");
+			// printk("Buffer[%d] is: %02X\n", i, buf[i]);
+			k_sleep(K_MSEC(1));
+		}
+
+		
+		// 	k_sleep(K_MSEC(1));
+
+		// 	// LOG_INF("Pixel[%d]: R=%3d G=%3d B=%3d", i, r, g, b);
+
+		// for (size_t i = 0; i < bsize; ++i) {
+		// 	uart_poll_out(uart_dev, buf[i]);
+		// 	if (i % 64 == 0) {
+		// 		k_sleep(K_MSEC(1)); // Let buffer breathe
+		// 	}
+		// }
+		// // }
+		// printk("FINISHED PRINTING BUFFER");
+
+		
+		// k_sleep(K_MSEC(1000));
 
 #ifdef CONFIG_TEST
 		if (tp_set_ret < 0) {
@@ -337,10 +434,11 @@ int main(void)
 		video_display_frame(display_dev, vbuf, fmt);
 #endif
 
-		err = video_enqueue(video_dev, vbuf);
-		if (err) {
-			LOG_ERR("Unable to requeue video buf");
-			return 0;
-		}
+	
+
+
+
 	}
-}
+
+
+
